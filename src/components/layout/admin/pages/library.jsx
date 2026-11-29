@@ -236,19 +236,13 @@ export default function Library() {
             Browse, search, and explore the thesis collection.
           </p>
         </div>
-        <div className="ml-auto flex flex-col md:flex-row gap-2 w-full md:w-fit">
+        <div className="ml-auto flex w-full md:w-fit">
           <TertiaryButton onClick={() => setShowAddThesisModal(true)}>
             <MdAdd className="text-base text-panel shrink-0" />
             <p className="text-sm text-panel font-bold tracking-wide whitespace-nowrap">
               Add Thesis
             </p>
           </TertiaryButton>
-          <MenuButton onClick={fetchTheses} disabled={thesesLoad}>
-            <MdRefresh className="text-base text-panel shrink-0" />
-            <p className="text-sm text-panel font-bold tracking-wide whitespace-nowrap">
-              Refresh
-            </p>
-          </MenuButton>
         </div>
       </div>
       <div className="mt-8 grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">

@@ -3,6 +3,7 @@ import Logo from "@/assets/catc-logo.jpg";
 import PrimaryButton from "@/components/buttons/primaryButton";
 import LogInModal from "@/components/modals/signInModal";
 import MenuOptions from "@/components/options/menuOptions";
+import { AccountContext } from "@/context/accountContext";
 import { AuthenticationContext } from "@/context/authenticationContext";
 import { NavigationContext } from "@/context/navigationContext";
 import Image from "next/image";
@@ -19,6 +20,7 @@ export default function NavBar() {
   const { isSignedIn, setShowSignInModal, setShowSignOutModal } = useContext(
     AuthenticationContext,
   );
+  const { account } = useContext(AccountContext);
   const {
     active,
     handleHomeClick,
@@ -42,6 +44,14 @@ export default function NavBar() {
       window.removeEventListener("scroll", handleScroll);
     };
   }, []);
+
+  const getInitial = (name) =>
+    name
+      .split(" ")
+      .map((word) => word[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase();
 
   return (
     <>
@@ -103,20 +113,23 @@ export default function NavBar() {
             </p>
           </button>
         </div>
-        <div className="hidden lg:block">
+        <div className="hidden lg:flex items-center gap-4">
+          {account && (
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-yellow shrink-0">
+              <p className="uppercase text-accent text-sm font-semibold">
+                {getInitial(account?.name || "Administrator")}
+              </p>
+            </div>
+          )}
           {isSignedIn ? (
-            <PrimaryButton
-              onClick={() => setShowSignOutModal(true)}
-            >
+            <PrimaryButton onClick={() => setShowSignOutModal(true)}>
               <FaRightFromBracket className="text-base text-panel shrink-0" />
               <p className="text-sm text-panel font-bold tracking-wide">
                 Sign Out
               </p>
             </PrimaryButton>
           ) : (
-            <PrimaryButton
-              onClick={() => setShowSignInModal(true)}
-            >
+            <PrimaryButton onClick={() => setShowSignInModal(true)}>
               <FaUser className="text-base text-panel shrink-0" />
               <p className="text-sm text-panel font-bold tracking-wide">
                 Sign In
@@ -138,6 +151,7 @@ export default function NavBar() {
           </button>
           {showMenuOptions && (
             <MenuOptions
+              getInitial={getInitial}
               setShowMenuOptions={setShowMenuOptions}
               menuOptionsButtonRef={menuOptionsButtonRef}
             />

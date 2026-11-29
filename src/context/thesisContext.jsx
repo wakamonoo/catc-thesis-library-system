@@ -5,6 +5,7 @@ export const ThesisContext = createContext();
 
 export const ThesisProvider = ({ children }) => {
   const [theses, setTheses] = useState([]);
+  const [featuredTheses, setFeaturedTheses] = useState([]);
   const [thesesLoad, setThesesLoad] = useState(true);
   const [showAddThesisModal, setShowAddThesisModal] = useState(false);
 
@@ -24,13 +25,35 @@ export const ThesisProvider = ({ children }) => {
     } catch (err) {
       console.error("failed to fetch theses:", err);
       setTheses([]);
-    } finally {
-      setThesesLoad(false);
+    }
+  };
+
+  const fetchFeaturedTheses = async () => {
+    try {
+      const res = await fetch("/api/theses/getFeaturedTheses", {
+        method: "GET",
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to fetch featured theses.");
+      }
+
+      setFeaturedTheses(data.result);
+    } catch (err) {
+      console.error("Failed to fetch featured theses:", err);
+      setFeaturedTheses([]);
     }
   };
 
   useEffect(() => {
-    fetchTheses();
+    const fetchData = async () => {
+      await Promise.all([fetchTheses(), fetchFeaturedTheses()]);
+      setThesesLoad(false);
+    };
+
+    fetchData();
   }, []);
 
   return (
@@ -38,6 +61,7 @@ export const ThesisProvider = ({ children }) => {
       value={{
         theses,
         setTheses,
+        featuredTheses,
         thesesLoad,
         fetchTheses,
         showAddThesisModal,

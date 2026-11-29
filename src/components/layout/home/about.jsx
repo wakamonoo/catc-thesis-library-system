@@ -4,7 +4,7 @@ import { GiBookshelf } from "react-icons/gi";
 import { GoVerified } from "react-icons/go";
 import sample from "@/assets/hero-img.webp";
 import Image from "next/image";
-import SecondaryButton from "@/components/buttons/secondaryButton";
+import Link from "next/link";
 
 const features = [
   {
@@ -96,12 +96,15 @@ export default function About() {
             programs of CAT-C.
           </p>
           <div className="mt-4">
-            <SecondaryButton>
+            <Link
+              href={"/theses"}
+              className="cursor-pointer w-fit flex items-center gap-2 px-4 py-2 bg-accent rounded-full transition-all duration-200 hover:bg-(--color-yellow) active:bg-(--color-yellow)"
+            >
               <p className="text-sm text-panel font-bold">
                 Explore the Collection
               </p>
               <BiChevronRight className="text-base text-panel shrink-0" />
-            </SecondaryButton>
+            </Link>
           </div>
         </div>
       </div>

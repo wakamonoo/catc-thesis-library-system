@@ -1,7 +1,9 @@
 import StudentRow from "./studentRow";
 import StudentEmptyState from "./emptyCollection";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import EmptyCollection from "./emptyCollection";
+import { StudentContext } from "@/context/studentContext";
+import { FileLoader } from "@/components/loaders/fileLoader";
 
 export default function StudentTable({
   students,
@@ -13,6 +15,7 @@ export default function StudentTable({
   onReactivateStudent,
   onDeleteStudent,
 }) {
+  const { studentsLoad } = useContext(StudentContext);
   const [activeMenu, setActiveMenu] = useState(null);
 
   return (
@@ -42,7 +45,13 @@ export default function StudentTable({
           </thead>
 
           <tbody>
-            {students.length > 0 ? (
+            {studentsLoad ? (
+              <td colSpan={5} className="p-0">
+                <div className="flex flex-col h-[80vh] items-center justify-center">
+                  <FileLoader />
+                </div>
+              </td>
+            ) : students.length > 0 ? (
               students.map((student) => (
                 <StudentRow
                   key={student.studentId}

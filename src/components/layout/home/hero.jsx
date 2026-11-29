@@ -28,7 +28,7 @@ export default function Hero() {
         <p className="font-alt tracking-widest text-base uppercase font-semibold text-yellow">
           CAT College Thesis Library System
         </p>
-        <h1 className="mt-4 text-4xl font-bold font-tall text-panel">
+        <h1 className="mt-4 text-4xl font-bold text-panel">
           Discover. Research.{" "}
           <span className="text-yellow font-alt italic">Learn More.</span>
         </h1>
