@@ -1,4 +1,5 @@
-import { MdKeyboardArrowDown, MdSchool, MdSearch } from "react-icons/md";
+import { FaSchool } from "react-icons/fa6";
+import { MdCalendarMonth, MdKeyboardArrowDown, MdSchool, MdSearch } from "react-icons/md";
 
 export default function Filters({
   thesesLoad,
@@ -6,9 +7,13 @@ export default function Filters({
   search,
   setSearch,
   sortOrder,
+  setSortOrder,
   selectedLevel,
+  setSelectedLevel,
   selectedProgram,
+  setSelectedProgram,
   selectedYear,
+  setSelectedYear,
   filteredPrograms,
   academicYears,
 }) {
@@ -60,7 +65,7 @@ export default function Filters({
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <div className="relative flex items-center gap-2 border border-border bg-panel rounded-full px-4 py-2 w-full sm:max-w-xs">
-          <MdSchool className="pointer-events-none text-lg text-muted shrink-0" />
+          <FaSchool className="pointer-events-none text-lg text-muted shrink-0" />
           <select
             value={selectedLevel}
             onChange={(e) => {
@@ -96,7 +101,7 @@ export default function Filters({
         </div>
 
         <div className="relative flex items-center gap-2 border border-border bg-panel rounded-full px-4 py-2 w-full sm:max-w-xs">
-          <MdSchool className="pointer-events-none text-lg text-muted shrink-0" />
+          <MdCalendarMonth className="pointer-events-none text-lg text-muted shrink-0" />
           <select
             value={selectedYear}
             onChange={(e) => setSelectedYear(e.target.value)}

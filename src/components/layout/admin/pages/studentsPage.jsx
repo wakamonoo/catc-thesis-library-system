@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   MdAdd,
   MdOutlinePersonAdd,
@@ -21,10 +21,13 @@ import { StudentContext } from "@/context/studentContext";
 import Filters from "@/components/layout/admin/students/filters";
 import { AuthenticationContext } from "@/context/authenticationContext";
 import Swal from "sweetalert2";
+import { LoaderContext } from "@/context/loaderContext";
+import { AccountContext } from "@/context/accountContext";
 
 export default function StudentsPage() {
   const { programs } = useContext(ProgramContext);
   const { firebaseUser } = useContext(AuthenticationContext);
+  const { account } = useContext(AccountContext);
   const {
     students,
     setStudents,
@@ -33,7 +36,8 @@ export default function StudentsPage() {
     unRegisteredStudents,
     suspendedStudents,
   } = useContext(StudentContext);
-
+  const { startActionLoading, finishActionLoading } = useContext(LoaderContext);
+  const requestInFlight = useRef(false);
   const [showAddStudentModal, setShowAddStudentModal] = useState(false);
   const [studentAction, setStudentAction] = useState(null);
   const [studentActionError, setStudentActionError] = useState("");
@@ -98,7 +102,25 @@ export default function StudentsPage() {
   };
 
   const handleStudentSubmit = async (action, values = {}) => {
+    if (requestInFlight.current) return;
+
     setStudentActionError("");
+
+    const selectedStudent = studentAction?.student;
+    const actionId = `${action}-student:${account?.adminId || account?.uid}`;
+
+    const loadingMessages = {
+      add: "Adding student...",
+      edit: "Updating student...",
+      suspend: "Suspending student...",
+      reactivate: "Reactivating student...",
+      delete: "Deleting student...",
+    };
+
+    if (!startActionLoading(actionId, loadingMessages[action])) return;
+
+    requestInFlight.current = true;
+    closeStudentModals();
 
     try {
       if (!firebaseUser) {
@@ -106,7 +128,7 @@ export default function StudentsPage() {
       }
 
       const idToken = await firebaseUser.getIdToken();
-      const selectedStudent = studentAction?.student;
+
       const endpoints = {
         add: "addStudent",
         edit: "editStudent",
@@ -114,9 +136,17 @@ export default function StudentsPage() {
         reactivate: "reactivateStudent",
         delete: "deleteStudent",
       };
+
       let body = values;
 
-      if (action === "edit") {
+      if (action === "add") {
+        body = {
+          studentId: values.studentId,
+          name: values.name,
+          email: values.email,
+          program: values.program,
+        };
+      } else if (action === "edit") {
         body = {
           studentId: selectedStudent.studentId,
           newStudentId: values.studentId,
@@ -124,9 +154,11 @@ export default function StudentsPage() {
           email: values.email,
           program: values.program,
         };
-      } else if (action === "suspend" || action === "reactivate") {
-        body = { studentId: selectedStudent.studentId };
-      } else if (action === "delete") {
+      } else if (
+        action === "suspend" ||
+        action === "reactivate" ||
+        action === "delete"
+      ) {
         body = { studentId: selectedStudent.studentId };
       }
 
@@ -138,6 +170,7 @@ export default function StudentsPage() {
         },
         body: JSON.stringify(body),
       });
+
       const data = await response.json();
 
       if (!response.ok) {
@@ -146,15 +179,11 @@ export default function StudentsPage() {
 
       if (action === "add") {
         setStudents((currentStudents) => [...currentStudents, data.newStudent]);
-      } else if (action === "edit") {
-        setStudents((currentStudents) =>
-          currentStudents.map((student) =>
-            student.studentId === selectedStudent.studentId
-              ? { ...student, ...data.updatedStudent }
-              : student,
-          ),
-        );
-      } else if (action === "suspend" || action === "reactivate") {
+      } else if (
+        action === "edit" ||
+        action === "suspend" ||
+        action === "reactivate"
+      ) {
         setStudents((currentStudents) =>
           currentStudents.map((student) =>
             student.studentId === selectedStudent.studentId
@@ -170,14 +199,25 @@ export default function StudentsPage() {
         );
       }
 
-      closeStudentModals();
       showStudentToast(
-        data.message || "Student updated successfully.",
+        data.message ||
+          (action === "add"
+            ? "Student successfully added!"
+            : action === "edit"
+              ? "Student updated successfully."
+              : action === "suspend"
+                ? "Student suspended successfully."
+                : action === "reactivate"
+                  ? "Student reactivated successfully."
+                  : "Student deleted successfully."),
         "success",
       );
     } catch (err) {
       setStudentActionError(err.message || "Student action failed.");
       showStudentToast(err.message || "Student action failed.", "error");
+    } finally {
+      requestInFlight.current = false;
+      finishActionLoading(actionId);
     }
   };
 
@@ -204,7 +244,7 @@ export default function StudentsPage() {
           </div>
         </div>
 
-       <div className="mt-8 grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="mt-8 grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <StatCard
             label="Total Students"
             value={totalStudents}

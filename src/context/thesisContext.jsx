@@ -7,7 +7,6 @@ export const ThesisProvider = ({ children }) => {
   const [theses, setTheses] = useState([]);
   const [featuredTheses, setFeaturedTheses] = useState([]);
   const [thesesLoad, setThesesLoad] = useState(true);
-  const [showAddThesisModal, setShowAddThesisModal] = useState(false);
 
   const fetchTheses = async () => {
     try {
@@ -64,8 +63,6 @@ export const ThesisProvider = ({ children }) => {
         featuredTheses,
         thesesLoad,
         fetchTheses,
-        showAddThesisModal,
-        setShowAddThesisModal,
       }}
     >
       {children}

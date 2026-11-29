@@ -7,16 +7,18 @@ import {
 } from "react-icons/md";
 import Logo from "@/assets/catc-logo.jpg";
 import Image from "next/image";
-import { useContext, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { ProgramContext } from "@/context/programContext";
 import ActionButton from "../buttons/actionButton";
 import RegularButton from "../buttons/regularButton";
 import Swal from "sweetalert2";
 import { RiImage2Fill } from "react-icons/ri";
+import { LoaderContext } from "@/context/loaderContext";
+import { AccountContext } from "@/context/accountContext";
 
-export default function AddThesisModal({ setShowAddThesisModal }) {
+export default function AddThesisModal({ onClose, onSubmit, errorMessage }) {
   const { programs } = useContext(ProgramContext);
-  const [errorMessage, setErrorMessage] = useState("");
+  const [validationError, setValidationError] = useState("");
   const [title, setTitle] = useState("");
   const [authors, setAuthors] = useState("");
   const [program, setProgram] = useState("");
@@ -27,146 +29,48 @@ export default function AddThesisModal({ setShowAddThesisModal }) {
   const [coverImage, setCoverImage] = useState(null);
   const [file, setFile] = useState(null);
 
-  const handleAddThesis = async () => {
+  const handleSubmit = () => {
+    const authorList = authors
+      .split(",")
+      .map((author) => author.trim())
+      .filter(Boolean);
+    const keywordList = keywords
+      .split(",")
+      .map((keyword) => keyword.trim())
+      .filter(Boolean);
+
     if (
       !title.trim() ||
-      !authors.trim() ||
+      !authorList.length ||
       !program ||
       !educationLevel ||
       !academicYear.trim() ||
       !previewPages.trim() ||
-      !keywords.trim() ||
+      !keywordList.length ||
       !coverImage ||
       !file
     ) {
-      setErrorMessage("Please complete all fields.");
+      setValidationError("Please complete all fields.");
       return;
     }
 
-    try {
-      const coverImageFormData = new FormData();
-
-      coverImageFormData.append("coverImage", coverImage);
-
-      const coverImageUploadRes = await fetch("/api/uploads/coverImage", {
-        method: "POST",
-        body: coverImageFormData,
-      });
-
-      if (!coverImageUploadRes.ok) {
-        const errorData = await coverImageUploadRes.json();
-
-        if (coverImageUploadRes.status === 413) {
-          setErrorMessage("File is too large. Maximum size is 50MB.");
-          return;
-        }
-        if (coverImageUploadRes.status === 400) {
-          setErrorMessage(errorData.message || "Invalid PDF file.");
-          return;
-        }
-        throw new Error(errorData.error || "Upload failed.");
-      }
-
-      const { url } = await coverImageUploadRes.json();
-
-      const fileFormData = new FormData();
-
-      fileFormData.append("file", file);
-      fileFormData.append("previewPages", previewPages);
-
-      const fileUploadRes = await fetch("/api/uploads/pdf", {
-        method: "POST",
-        body: fileFormData,
-      });
-
-      if (!fileUploadRes.ok) {
-        const errorData = await fileUploadRes.json();
-
-        if (fileUploadRes.status === 413) {
-          setErrorMessage("File is too large. Maximum size is 50MB.");
-          return;
-        }
-        if (fileUploadRes.status === 400) {
-          setErrorMessage(errorData.message || "Invalid PDF file.");
-          return;
-        }
-        throw new Error(errorData.error || "Upload failed.");
-      }
-
-      const { document } = await fileUploadRes.json();
-
-      const res = await fetch("/api/theses/addThesis", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          title,
-          authors: authors
-            .split(",")
-            .map((author) => author.trim())
-            .filter(Boolean),
-          program,
-          educationLevel,
-          academicYear,
-          previewPages,
-          keywords: keywords
-            .split(",")
-            .map((keyword) => keyword.trim())
-            .filter(Boolean),
-          coverImage: url,
-          document,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.message || "Failed to add thesis");
-      }
-
-      setShowAddThesisModal(false);
-
-      Swal.fire({
-        toast: true,
-        position: "bottom-start",
-        title: "Thesis successfully added!",
-        icon: "success",
-        timer: 2000,
-        showConfirmButton: false,
-        background: "var(--color-yellow)",
-        iconColor: "var(--color-success)",
-        customClass: {
-          popup:
-            "!w-full !max-w-xs !inline-flex !items-center !justify-center !text-normal !rounded-lg !shadow-lg !px-4 !py-2",
-          title:
-            "!text-base !font-[family-name:var(--font-normal)] !font-semibold !text-(--color-normal) !leading-4.5",
-        },
-      });
-    } catch (err) {
-      console.error("Thesis submission error:", err);
-      Swal.fire({
-        toast: true,
-        position: "bottom-start",
-        title: "Something went wrong try again later!",
-        icon: "error",
-        timer: 2000,
-        showConfirmButton: false,
-        background: "var(--color-yellow)",
-        iconColor: "var(--color-error)",
-        customClass: {
-          popup:
-            "!w-full !max-w-xs !inline-flex !items-center !justify-center !text-normal !rounded-lg !shadow-lg !px-4 !py-2",
-          title:
-            "!text-base !font-[family-name:var(--font-normal)] !font-semibold !text-(--color-normal) !leading-4.5",
-        },
-      });
-    }
+    setValidationError("");
+    onSubmit({
+      title: title.trim(),
+      authors: authorList,
+      program: program.trim(),
+      educationLevel: educationLevel.trim(),
+      academicYear: academicYear.trim(),
+      previewPages: previewPages.trim(),
+      keywords: keywordList,
+      coverImage,
+      file,
+    });
   };
 
   return (
     <div
-      onClick={() => setShowAddThesisModal(false)}
+      onClick={onClose}
       className="fixed inset-0 z-150 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm"
     >
       <div
@@ -177,7 +81,7 @@ export default function AddThesisModal({ setShowAddThesisModal }) {
           <button
             onClick={(e) => {
               e.stopPropagation();
-              setShowAddThesisModal(false);
+              onClose();
             }}
             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-all duration-200 group hover:bg-(--color-panel) active:bg-(--color-panel) shrink-0"
           >
@@ -419,19 +323,19 @@ export default function AddThesisModal({ setShowAddThesisModal }) {
             }}
           />
 
-          {errorMessage && (
+          {(validationError || errorMessage) && (
             <p className="mt-2 text-xs w-full text-error text-center">
-              {errorMessage}
+              {validationError || errorMessage}
             </p>
           )}
 
           <div className="mt-4 ml-auto flex gap-2 w-fit">
-            <RegularButton onClick={() => setShowAddThesisModal(false)}>
+            <RegularButton onClick={onClose}>
               <p className="text-sm text-normal font-bold tracking-wide">
                 Cancel
               </p>
             </RegularButton>
-            <ActionButton onClick={handleAddThesis}>
+            <ActionButton onClick={handleSubmit}>
               <p className="text-sm text-normal font-bold tracking-wide">
                 Submit
               </p>

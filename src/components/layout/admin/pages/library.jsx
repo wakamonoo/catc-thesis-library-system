@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   MdLibraryBooks,
   MdChevronLeft,
@@ -29,20 +36,19 @@ import ThesisDetailsDrawer from "@/components/drawer/thesisDetailsDrawer";
 import Filters from "../library/filters";
 import { AuthenticationContext } from "@/context/authenticationContext";
 import Swal from "sweetalert2";
+import { LoaderContext } from "@/context/loaderContext";
+import { AccountContext } from "@/context/accountContext";
 
 const ITEMS_PER_PAGE = 8;
 
 export default function Library() {
   const { programs } = useContext(ProgramContext);
+  const { account } = useContext(AccountContext);
+  const { startActionLoading, finishActionLoading } = useContext(LoaderContext);
+  const requestInFlight = useRef(false);
   const { firebaseUser } = useContext(AuthenticationContext);
-  const {
-    theses,
-    setTheses,
-    fetchTheses,
-    thesesLoad,
-    showAddThesisModal,
-    setShowAddThesisModal,
-  } = useContext(ThesisContext);
+  const { theses, setTheses, fetchTheses, thesesLoad } =
+    useContext(ThesisContext);
   const [search, setSearch] = useState("");
   const [selectedLevel, setSelectedLevel] = useState("All");
   const [selectedProgram, setSelectedProgram] = useState("All");
@@ -167,41 +173,134 @@ export default function Library() {
   };
 
   const handleThesisSubmit = async (action, values = {}) => {
+    if (requestInFlight.current) return;
+
     setThesisActionError("");
 
-    try {
-      if (!firebaseUser) {
-        throw new Error("Please sign in first.");
-      }
+    const selectedThesis = thesisAction?.thesis;
+    const actionId = `${action}-thesis:${account?.adminId || account?.uid}`;
 
-      const idToken = await firebaseUser.getIdToken();
-      const selectedRecord = thesisAction?.thesis;
+    const loadingMessages = {
+      add: "Adding thesis...",
+      edit: "Updating thesis...",
+      delete: "Deleting thesis...",
+    };
+
+    if (!startActionLoading(actionId, loadingMessages[action])) return;
+
+    requestInFlight.current = true;
+    closeThesisModals();
+
+    try {
       const endpoints = {
+        add: "addThesis",
         edit: "editThesis",
         delete: "deleteThesis",
       };
-      const body =
-        action === "edit"
-          ? { thesisId: selectedRecord.thesisId, ...values }
-          : { thesisId: selectedRecord.thesisId };
+
+      let body = values;
+
+      if (action === "add") {
+        const coverImageFormData = new FormData();
+        coverImageFormData.append("coverImage", values.coverImage);
+
+        const coverImageUploadRes = await fetch("/api/uploads/coverImage", {
+          method: "POST",
+          body: coverImageFormData,
+        });
+
+        if (!coverImageUploadRes.ok) {
+          const errorData = await coverImageUploadRes.json();
+
+          if (coverImageUploadRes.status === 413) {
+            throw new Error("File is too large. Maximum size is 50MB.");
+          }
+
+          if (coverImageUploadRes.status === 400) {
+            throw new Error(errorData.message || "Invalid cover image file.");
+          }
+
+          throw new Error(errorData.error || "Upload failed.");
+        }
+
+        const { url } = await coverImageUploadRes.json();
+
+        const fileFormData = new FormData();
+        fileFormData.append("file", values.file);
+        fileFormData.append("previewPages", values.previewPages);
+
+        const fileUploadRes = await fetch("/api/uploads/pdf", {
+          method: "POST",
+          body: fileFormData,
+        });
+
+        if (!fileUploadRes.ok) {
+          const errorData = await fileUploadRes.json();
+
+          if (fileUploadRes.status === 413) {
+            throw new Error("File is too large. Maximum size is 50MB.");
+          }
+
+          if (fileUploadRes.status === 400) {
+            throw new Error(errorData.message || "Invalid PDF file.");
+          }
+
+          throw new Error(errorData.error || "Upload failed.");
+        }
+
+        const { document } = await fileUploadRes.json();
+
+        body = {
+          title: values.title,
+          authors: values.authors,
+          program: values.program,
+          educationLevel: values.educationLevel,
+          academicYear: values.academicYear,
+          previewPages: values.previewPages,
+          keywords: values.keywords,
+          coverImage: url,
+          document,
+        };
+      } else if (action === "edit") {
+        body = {
+          thesisId: selectedThesis.thesisId,
+          ...values,
+        };
+      } else if (action === "delete") {
+        body = { thesisId: selectedThesis.thesisId };
+      }
+
+      const headers = {
+        "Content-Type": "application/json",
+      };
+
+      if (action !== "add") {
+        if (!firebaseUser) {
+          throw new Error("Please sign in first.");
+        }
+
+        const idToken = await firebaseUser.getIdToken();
+        headers.Authorization = `Bearer ${idToken}`;
+      }
+
       const response = await fetch(`/api/theses/${endpoints[action]}`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${idToken}`,
-        },
+        headers,
         body: JSON.stringify(body),
       });
+
       const data = await response.json();
 
       if (!response.ok) {
         throw new Error(data.message || "Thesis action failed.");
       }
 
-      if (action === "edit") {
+      if (action === "add") {
+        await fetchTheses();
+      } else if (action === "edit") {
         setTheses((currentTheses) =>
           currentTheses.map((thesis) =>
-            thesis.thesisId === selectedRecord.thesisId
+            thesis.thesisId === selectedThesis.thesisId
               ? { ...thesis, ...data.updatedThesis }
               : thesis,
           ),
@@ -209,19 +308,27 @@ export default function Library() {
       } else if (action === "delete") {
         setTheses((currentTheses) =>
           currentTheses.filter(
-            (thesis) => thesis.thesisId !== selectedRecord.thesisId,
+            (thesis) => thesis.thesisId !== selectedThesis.thesisId,
           ),
         );
       }
 
-      closeThesisModals();
       showThesisToast(
-        data.message || "Thesis updated successfully.",
+        data.message ||
+          (action === "add"
+            ? "Thesis successfully added!"
+            : action === "edit"
+              ? "Thesis updated successfully."
+              : "Thesis deleted successfully."),
         "success",
       );
     } catch (err) {
+      console.error("Thesis submission error:", err);
       setThesisActionError(err.message || "Thesis action failed.");
       showThesisToast(err.message || "Thesis action failed.", "error");
+    } finally {
+      requestInFlight.current = false;
+      finishActionLoading(actionId);
     }
   };
 
@@ -237,7 +344,7 @@ export default function Library() {
           </p>
         </div>
         <div className="ml-auto flex w-full md:w-fit">
-          <TertiaryButton onClick={() => setShowAddThesisModal(true)}>
+          <TertiaryButton onClick={() => openThesisAction("add")}>
             <MdAdd className="text-base text-panel shrink-0" />
             <p className="text-sm text-panel font-bold tracking-wide whitespace-nowrap">
               Add Thesis
@@ -273,9 +380,13 @@ export default function Library() {
         search={search}
         setSearch={setSearch}
         sortOrder={sortOrder}
+        setSortOrder={setSortOrder}
         selectedLevel={selectedLevel}
+        setSelectedLevel={setSelectedLevel}
         selectedProgram={selectedProgram}
+        setSelectedProgram={setSelectedProgram}
         selectedYear={selectedYear}
+        setSelectedYear={setSelectedYear}
         filteredPrograms={filteredPrograms}
         academicYears={academicYears}
       />
@@ -286,7 +397,7 @@ export default function Library() {
           </div>
         ) : filteredTheses.length === 0 ? (
           <EmptyCollection
-            setShowAddThesisModal={setShowAddThesisModal}
+            onAddThesis={() => openThesisAction("add")}
             hasFilters={hasFilters}
           />
         ) : (
@@ -335,15 +446,19 @@ export default function Library() {
         </div>
       </div>
 
-      {showAddThesisModal && (
-        <AddThesisModal setShowAddThesisModal={setShowAddThesisModal} />
-      )}
       {selectedThesis && (
         <ThesisDetailsDrawer
           selectedThesis={selectedThesis}
           setSelectedThesis={setSelectedThesis}
           onEditThesis={(thesis) => openThesisAction("edit", thesis)}
           onDeleteThesis={(thesis) => openThesisAction("delete", thesis)}
+        />
+      )}
+      {thesisAction?.type === "add" && (
+        <AddThesisModal
+          onClose={closeThesisModals}
+          onSubmit={(values) => handleThesisSubmit("add", values)}
+          errorMessage={thesisActionError}
         />
       )}
       {thesisAction?.type === "edit" && (

@@ -20,7 +20,7 @@ export default function ThesisCard({ thesis }) {
         <div
           className={`absolute top-2 right-2 flex items-center gap-0.5 px-4 py-2 rounded-full w-fit max-w-3/4 ${thesis.educationLevel === "College" ? "bg-(--color-accent)/90" : "bg-(--color-yellow)/90"}`}
         >
-          <BiBook className="text-xs text-panel" />
+          <BiBook className="text-xs text-panel shrink-0" />
           <p className="text-xs text-panel truncate">{thesis.program}</p>
         </div>
       </div>

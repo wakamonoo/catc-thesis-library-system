@@ -14,7 +14,7 @@ export default function EmptyCollection({ setShowAddThesisModal, hasFilters }) {
 
       <p className="max-w-sm text-center text-xs text-muted">
         {hasFilters
-          ? "Try a different search term or program filter."
+          ? "Try a different search term or filters."
           : "Add the first thesis to start building the collection."}
       </p>
 

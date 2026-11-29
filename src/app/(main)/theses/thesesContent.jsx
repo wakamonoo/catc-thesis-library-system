@@ -1,14 +1,17 @@
 "use client";
+
 import ThesisCard from "@/components/layout/thesis/thesisCard";
 import { FileLoader } from "@/components/loaders/fileLoader";
 import { ProgramContext } from "@/context/programContext";
 import { ThesisContext } from "@/context/thesisContext";
 import { SearchContext } from "@/context/searchContext";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useContext } from "react";
-import { MdFindInPage, MdSearch } from "react-icons/md";
+import { useContext, useEffect, useState } from "react";
+import { MdFindInPage, MdChevronLeft, MdChevronRight } from "react-icons/md";
 import { EducationLevelContext } from "@/context/educationLevelContext";
 import { BiSearch } from "react-icons/bi";
+
+const ITEMS_PER_PAGE = 10;
 
 export default function ThesesContent() {
   const { theses, thesesLoad } = useContext(ThesisContext);
@@ -18,8 +21,11 @@ export default function ThesesContent() {
   const { educationLevels } = useContext(EducationLevelContext);
   const router = useRouter();
   const searchParams = useSearchParams();
+
   const selectedProgram = searchParams.get("program") || "";
   const selectedEducationLevel = searchParams.get("educationLevel") || "";
+
+  const [currentPage, setCurrentPage] = useState(1);
 
   const filteredTheses = theses.filter((thesis) => {
     const matchesProgram =
@@ -35,7 +41,7 @@ export default function ThesesContent() {
   const updateFilter = (name, value) => {
     const params = new URLSearchParams(searchParams.toString());
 
-    if (value) {
+    if (value && value !== "All") {
       params.set(name, value);
     } else {
       params.delete(name);
@@ -43,6 +49,17 @@ export default function ThesesContent() {
 
     router.push(`/theses${params.size ? `?${params.toString()}` : ""}`);
   };
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedProgram, selectedEducationLevel]);
+
+  const totalPages = Math.ceil(filteredTheses.length / ITEMS_PER_PAGE);
+
+  const paginatedTheses = filteredTheses.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE,
+  );
 
   return (
     <div className="p-4 sm:p-8 md:p-16 lg:px-32 xl:px-64">
@@ -69,6 +86,7 @@ export default function ThesesContent() {
           <p className="text-normal text-xs">Search</p>
         </button>
       </form>
+
       <div className="mt-4 flex flex-col items-center justify-center md:items-start">
         <p className="font-alt font-bold text-lg uppercase tracking-widest text-accent">
           Browse Theses
@@ -77,13 +95,15 @@ export default function ThesesContent() {
           Discover academic works from CAT College.
         </p>
       </div>
+
       <div className="mt-4 flex items-start sm:items-center justify-between gap-2">
         <p className="text-sm text-muted whitespace-nowrap">
           {filteredTheses.length} found
         </p>
+
         <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
           <select
-            value={selectedProgram}
+            value={selectedProgram || "All"}
             onChange={(e) => updateFilter("program", e.target.value)}
             required
             className="w-64 cursor-pointer px-4 py-2 border border-border bg-panel rounded-lg outline-none"
@@ -102,8 +122,9 @@ export default function ThesesContent() {
               </option>
             ))}
           </select>
+
           <select
-            value={selectedEducationLevel}
+            value={selectedEducationLevel || "All"}
             onChange={(e) => updateFilter("educationLevel", e.target.value)}
             required
             className="w-64 cursor-pointer px-4 py-2 border border-border bg-panel rounded-lg outline-none"
@@ -122,6 +143,7 @@ export default function ThesesContent() {
               </option>
             ))}
           </select>
+
           {(selectedProgram || selectedEducationLevel) && (
             <button
               type="button"
@@ -148,11 +170,52 @@ export default function ThesesContent() {
           </p>
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-          {filteredTheses.map((thesis) => (
-            <ThesisCard key={thesis.thesisId} thesis={thesis} />
-          ))}
-        </div>
+        <>
+          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+            {paginatedTheses.map((thesis) => (
+              <ThesisCard key={thesis.thesisId} thesis={thesis} />
+            ))}
+          </div>
+
+          <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-muted">
+              Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}
+              {" - "}
+              {Math.min(
+                currentPage * ITEMS_PER_PAGE,
+                filteredTheses.length,
+              )} of {filteredTheses.length} theses
+            </p>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                disabled={currentPage === 1}
+                aria-label="Previous page"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-accent transition hover:bg-second disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <MdChevronLeft size={22} />
+              </button>
+
+              <span className="min-w-20 text-center text-sm font-semibold text-accent">
+                Page {currentPage} of {totalPages}
+              </span>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setCurrentPage((page) => Math.min(totalPages, page + 1))
+                }
+                disabled={currentPage === totalPages}
+                aria-label="Next page"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-accent transition hover:bg-second disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <MdChevronRight size={22} />
+              </button>
+            </div>
+          </div>
+        </>
       )}
     </div>
   );
