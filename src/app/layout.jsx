@@ -7,6 +7,10 @@ import { LoaderProvider } from "@/context/loaderContext";
 import { SearchProvider } from "@/context/searchContext";
 import { EducationLevelProvider } from "@/context/educationLevelContext";
 import { AccountProvider } from "@/context/accountContext";
+import { Geist } from "next/font/google";
+import { cn } from "@/lib/utils";
+
+const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 export const metadata = {
   title: "CATC | Thesis Library System",
@@ -15,7 +19,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`scroll-smooth`}>
+    <html lang="en" className={cn("scroll-smooth", "font-sans", geist.variable)}>
       <body className="min-h-full flex flex-col">
         <AuthenticationProvider>
           <AccountProvider>

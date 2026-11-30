@@ -1,29 +1,16 @@
 "use client";
 
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import {
-  MdLibraryBooks,
   MdChevronLeft,
   MdChevronRight,
-  MdRefresh,
   MdAdd,
   MdMenuBook,
   MdSchool,
   MdCalendarMonth,
-  MdKeyboardArrowDown,
-  MdSearch,
 } from "react-icons/md";
-import ThesisDetailsModal from "@/components/drawer/thesisDetailsDrawer";
 import ThesisList from "@/components/layout/admin/library/thesisList";
 import EmptyCollection from "@/components/layout/admin/library/emptyCollection";
-import MenuButton from "@/components/buttons/menuButton";
 import TertiaryButton from "@/components/buttons/tertiaryButton";
 import { ThesisContext } from "@/context/thesisContext";
 import StatCard from "../statCard";
@@ -58,10 +45,6 @@ export default function Library() {
   const [selectedThesis, setSelectedThesis] = useState(null);
   const [thesisAction, setThesisAction] = useState(null);
   const [thesisActionError, setThesisActionError] = useState("");
-
-  useEffect(() => {
-    fetchTheses();
-  }, [fetchTheses]);
 
   const academicYears = useMemo(() => {
     return [

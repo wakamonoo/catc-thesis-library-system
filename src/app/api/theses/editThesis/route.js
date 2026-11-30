@@ -19,6 +19,7 @@ export async function POST(request) {
       program,
       educationLevel,
       academicYear,
+      previewPages,
       keywords,
     } = await request.json();
 
@@ -36,6 +37,10 @@ export async function POST(request) {
       !program.trim() ||
       !educationLevel.trim() ||
       !academicYear.trim() ||
+      previewPages.split(",").some((page) => {
+        const number = Number(page.trim());
+        return !Number.isInteger(number) || number < 1;
+      }) ||
       !keywords.length
     ) {
       return Response.json(
@@ -50,6 +55,7 @@ export async function POST(request) {
       program: program.trim(),
       educationLevel: educationLevel.trim(),
       academicYear: academicYear.trim(),
+      previewPages: previewPages.trim(),
       keywords: keywords.map((keyword) => keyword.trim()).filter(Boolean),
     };
 

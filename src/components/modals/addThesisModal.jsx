@@ -1,20 +1,18 @@
 "use client";
-import {
-  MdClose,
-  MdCloudUpload,
-  MdImage,
-  MdPictureAsPdf,
-} from "react-icons/md";
+import { MdAdd, MdClose, MdPictureAsPdf, MdRemove } from "react-icons/md";
 import Logo from "@/assets/catc-logo.jpg";
 import Image from "next/image";
-import { useContext, useRef, useState } from "react";
+import { useContext, useState } from "react";
 import { ProgramContext } from "@/context/programContext";
 import ActionButton from "../buttons/actionButton";
 import RegularButton from "../buttons/regularButton";
-import Swal from "sweetalert2";
 import { RiImage2Fill } from "react-icons/ri";
-import { LoaderContext } from "@/context/loaderContext";
-import { AccountContext } from "@/context/accountContext";
+import {
+  YearPicker,
+  YearPickerTrigger,
+  YearPickerContent,
+} from "@/components/year-picker";
+import SecondaryButton from "../buttons/secondaryButton";
 
 export default function AddThesisModal({ onClose, onSubmit, errorMessage }) {
   const { programs } = useContext(ProgramContext);
@@ -24,7 +22,7 @@ export default function AddThesisModal({ onClose, onSubmit, errorMessage }) {
   const [program, setProgram] = useState("");
   const [educationLevel, setEducationLevel] = useState("");
   const [academicYear, setAcademicYear] = useState("");
-  const [previewPages, setPreviewPages] = useState("");
+  const [previewPages, setPreviewPages] = useState([""]);
   const [keywords, setKeywords] = useState("");
   const [coverImage, setCoverImage] = useState(null);
   const [file, setFile] = useState(null);
@@ -34,6 +32,7 @@ export default function AddThesisModal({ onClose, onSubmit, errorMessage }) {
       .split(",")
       .map((author) => author.trim())
       .filter(Boolean);
+
     const keywordList = keywords
       .split(",")
       .map((keyword) => keyword.trim())
@@ -45,7 +44,8 @@ export default function AddThesisModal({ onClose, onSubmit, errorMessage }) {
       !program ||
       !educationLevel ||
       !academicYear.trim() ||
-      !previewPages.trim() ||
+      !previewPages.length ||
+      previewPages.some((page) => !page) ||
       !keywordList.length ||
       !coverImage ||
       !file
@@ -55,13 +55,14 @@ export default function AddThesisModal({ onClose, onSubmit, errorMessage }) {
     }
 
     setValidationError("");
+
     onSubmit({
       title: title.trim(),
       authors: authorList,
       program: program.trim(),
       educationLevel: educationLevel.trim(),
       academicYear: academicYear.trim(),
-      previewPages: previewPages.trim(),
+      previewPages: previewPages.join(", "),
       keywords: keywordList,
       coverImage,
       file,
@@ -88,6 +89,7 @@ export default function AddThesisModal({ onClose, onSubmit, errorMessage }) {
             <MdClose className="text-xl text-panel transition-all duration-20 group-hover:text-(--color-accent) group-active:text-(--color-accent)" />
           </button>
         </div>
+
         <div className="flex flex-col items-center justify-center px-4">
           <div className="w-14 h-auto shrink-0">
             <Image
@@ -203,40 +205,83 @@ export default function AddThesisModal({ onClose, onSubmit, errorMessage }) {
             </select>
           </div>
 
-          <div className="flex flex-col gap-2 w-full">
-            <label
-              htmlFor="thesis-academic-year"
-              className="text-sm font-medium text-panel"
-            >
-              Academic Year
-            </label>
-            <input
-              id="thesis-academic-year"
-              type="text"
-              value={academicYear}
-              onChange={(e) => setAcademicYear(e.target.value)}
-              placeholder="eg. 2025-2026"
-              required
-              className="w-full rounded-lg bg-panel px-4 py-2 text-sm text-normal outline-none placeholder:text-muted"
-            />
-          </div>
+          <div className="flex w-full gap-2">
+            <div className="flex flex-col gap-2 w-full">
+              <label className="text-sm font-medium text-panel">
+                Academic Year
+              </label>
 
-          <div className="flex flex-col gap-2 w-full">
-            <label
-              htmlFor="thesis-preview-pages"
-              className="text-sm font-medium text-panel"
-            >
-              Preview Pages
-            </label>
-            <input
-              id="thesis-preview-pages"
-              type="text"
-              value={previewPages}
-              onChange={(e) => setPreviewPages(e.target.value)}
-              placeholder="eg. 1, 2, 4, 5"
-              required
-              className="w-full rounded-lg bg-panel px-4 py-2 text-sm text-normal outline-none placeholder:text-muted"
-            />
+              <YearPicker
+                mode="single"
+                value={academicYear ? Number(academicYear) : null}
+                onValueChange={(year) => setAcademicYear(String(year))}
+                maxYear={new Date().getFullYear()}
+              >
+                <YearPickerTrigger
+                  placeholder="Select Academic Year"
+                  className="w-full h-10 justify-start rounded-lg border-0 bg-panel px-4 text-sm text-normal shadow-none hover:bg-panel data-empty:text-muted"
+                />
+
+                <YearPickerContent className="z-200" />
+              </YearPicker>
+            </div>
+
+            <div className="flex flex-col gap-2 w-full">
+              <label className="text-sm font-medium text-panel">
+                Preview Pages
+              </label>
+
+              {previewPages.map((page, index) => (
+                <div key={index} className="flex w-full gap-2">
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={page}
+                    onChange={(e) => {
+                      const value = e.target.value;
+
+                      if (
+                        value === "" ||
+                        (Number(value) >= 1 && Number.isInteger(Number(value)))
+                      ) {
+                        setPreviewPages((currentPages) =>
+                          currentPages.map((currentPage, i) =>
+                            i === index ? value : currentPage,
+                          ),
+                        );
+                      }
+                    }}
+                    placeholder={`Page ${index + 1}`}
+                    required
+                    className="w-full rounded-lg bg-panel px-4 py-2 text-sm text-normal outline-none placeholder:text-muted"
+                  />
+
+                  {previewPages.length >= 2 && (
+                    <SecondaryButton
+                      onClick={() =>
+                        setPreviewPages((currentPages) =>
+                          currentPages.filter((_, i) => i !== index),
+                        )
+                      }
+                    >
+                      <MdRemove className="text-sm text-panel shrink-0" />
+                    </SecondaryButton>
+                  )}
+                </div>
+              ))}
+
+              <div className="ml-auto w-fit">
+                <SecondaryButton
+                  onClick={() =>
+                    setPreviewPages((currentPages) => [...currentPages, ""])
+                  }
+                >
+                  <MdAdd className="text-sm text-panel shrink-0" />
+                  <p className="text-xs text-panel font-bold">Add More</p>
+                </SecondaryButton>
+              </div>
+            </div>
           </div>
 
           <div className="flex flex-col gap-2 w-full">
@@ -284,6 +329,7 @@ export default function AddThesisModal({ onClose, onSubmit, errorMessage }) {
               <span className="mt-2 text-xs text-muted">Maximum of 50mb</span>
             </div>
           </label>
+
           <input
             id="coverImageUpload"
             type="file"
@@ -312,6 +358,7 @@ export default function AddThesisModal({ onClose, onSubmit, errorMessage }) {
               <span className="mt-2 text-xs text-muted">Maximum of 50mb</span>
             </div>
           </label>
+
           <input
             id="fileUpload"
             type="file"

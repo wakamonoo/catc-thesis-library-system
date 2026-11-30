@@ -22,7 +22,10 @@ export async function POST(request) {
       !program ||
       !educationLevel ||
       !academicYear.trim() ||
-      !previewPages.trim() ||
+      previewPages.split(",").some((page) => {
+        const number = Number(page.trim());
+        return !Number.isInteger(number) || number < 1;
+      }) ||
       !Array.isArray(keywords) ||
       !keywords.length ||
       !coverImage ||

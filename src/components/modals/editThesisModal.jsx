@@ -1,6 +1,6 @@
 "use client";
 
-import { MdClose } from "react-icons/md";
+import { MdAdd, MdClose, MdRemove } from "react-icons/md";
 import Logo from "@/assets/catc-logo.jpg";
 import Image from "next/image";
 import { useContext, useState } from "react";
@@ -8,6 +8,12 @@ import { ProgramContext } from "@/context/programContext";
 import { EducationLevelContext } from "@/context/educationLevelContext";
 import ActionButton from "../buttons/actionButton";
 import RegularButton from "../buttons/regularButton";
+import {
+  YearPicker,
+  YearPickerTrigger,
+  YearPickerContent,
+} from "@/components/year-picker";
+import SecondaryButton from "../buttons/secondaryButton";
 
 export default function EditThesisModal({
   thesis,
@@ -25,6 +31,12 @@ export default function EditThesisModal({
     thesis.educationLevel || "",
   );
   const [academicYear, setAcademicYear] = useState(thesis.academicYear || "");
+  const [previewPages, setPreviewPages] = useState(() => {
+    const pages = thesis.previewPages || [""];
+    return (Array.isArray(pages) ? pages : String(pages).split(",")).map(
+      (page) => String(page).trim(),
+    );
+  });
   const [keywords, setKeywords] = useState(thesis.keywords?.join(", ") || "");
 
   const handleSubmit = () => {
@@ -32,6 +44,7 @@ export default function EditThesisModal({
       .split(",")
       .map((author) => author.trim())
       .filter(Boolean);
+
     const keywordList = keywords
       .split(",")
       .map((keyword) => keyword.trim())
@@ -43,6 +56,8 @@ export default function EditThesisModal({
       !program ||
       !educationLevel ||
       !academicYear.trim() ||
+      !previewPages.length ||
+      previewPages.some((page) => !page.trim()) ||
       !keywordList.length
     ) {
       setValidationError("Please complete all fields.");
@@ -50,12 +65,14 @@ export default function EditThesisModal({
     }
 
     setValidationError("");
+
     onSubmit({
       title: title.trim(),
       authors: authorList,
       program: program.trim(),
       educationLevel: educationLevel.trim(),
       academicYear: academicYear.trim(),
+      previewPages: previewPages.join(", "),
       keywords: keywordList,
     });
   };
@@ -99,7 +116,10 @@ export default function EditThesisModal({
 
         <div className="flex flex-col gap-2 items-center justify-center p-4">
           <div className="flex flex-col gap-2 w-full">
-            <label htmlFor="edit-thesis-title" className="text-sm font-medium text-panel">
+            <label
+              htmlFor="edit-thesis-title"
+              className="text-sm font-medium text-panel"
+            >
               Title
             </label>
             <input
@@ -114,7 +134,10 @@ export default function EditThesisModal({
           </div>
 
           <div className="flex flex-col gap-2 w-full">
-            <label htmlFor="edit-thesis-authors" className="text-sm font-medium text-panel">
+            <label
+              htmlFor="edit-thesis-authors"
+              className="text-sm font-medium text-panel"
+            >
               Authors
             </label>
             <input
@@ -129,7 +152,10 @@ export default function EditThesisModal({
           </div>
 
           <div className="flex flex-col gap-2 w-full">
-            <label htmlFor="edit-thesis-program" className="text-sm font-medium text-panel">
+            <label
+              htmlFor="edit-thesis-program"
+              className="text-sm font-medium text-panel"
+            >
               Program
             </label>
             <select
@@ -143,7 +169,10 @@ export default function EditThesisModal({
                 Select a program
               </option>
               {programs.map((availableProgram) => (
-                <option key={availableProgram.id} value={availableProgram.title}>
+                <option
+                  key={availableProgram.id}
+                  value={availableProgram.title}
+                >
                   {availableProgram.title}
                 </option>
               ))}
@@ -151,7 +180,10 @@ export default function EditThesisModal({
           </div>
 
           <div className="flex flex-col gap-2 w-full">
-            <label htmlFor="edit-thesis-education-level" className="text-sm font-medium text-panel">
+            <label
+              htmlFor="edit-thesis-education-level"
+              className="text-sm font-medium text-panel"
+            >
               Education Level
             </label>
             <select
@@ -172,23 +204,90 @@ export default function EditThesisModal({
             </select>
           </div>
 
-          <div className="flex flex-col gap-2 w-full">
-            <label htmlFor="edit-thesis-academic-year" className="text-sm font-medium text-panel">
-              Academic Year
-            </label>
-            <input
-              id="edit-thesis-academic-year"
-              type="text"
-              value={academicYear}
-              onChange={(event) => setAcademicYear(event.target.value)}
-              placeholder="eg. 2025-2026"
-              required
-              className="w-full rounded-lg bg-panel px-4 py-2 text-sm text-normal outline-none placeholder:text-muted"
-            />
+          <div className="flex w-full gap-2">
+            <div className="flex flex-col gap-2 w-full">
+              <label className="text-sm font-medium text-panel">
+                Academic Year
+              </label>
+
+              <YearPicker
+                mode="single"
+                value={academicYear ? Number(academicYear) : null}
+                onValueChange={(year) => setAcademicYear(String(year))}
+                maxYear={new Date().getFullYear()}
+              >
+                <YearPickerTrigger
+                  placeholder="Select Academic Year"
+                  className="w-full h-10 justify-start rounded-lg border-0 bg-panel px-4 text-sm text-normal shadow-none hover:bg-panel data-empty:text-muted"
+                />
+
+                <YearPickerContent className="z-200" />
+              </YearPicker>
+            </div>
+
+            <div className="flex flex-col gap-2 w-full">
+              <label className="text-sm font-medium text-panel">
+                Preview Pages
+              </label>
+
+              {previewPages.map((page, index) => (
+                <div key={index} className="flex w-full gap-2">
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={page}
+                    onChange={(e) => {
+                      const value = e.target.value;
+
+                      if (
+                        value === "" ||
+                        (Number(value) >= 1 && Number.isInteger(Number(value)))
+                      ) {
+                        setPreviewPages((currentPages) =>
+                          currentPages.map((currentPage, i) =>
+                            i === index ? value : currentPage,
+                          ),
+                        );
+                      }
+                    }}
+                    placeholder={`Page ${index + 1}`}
+                    required
+                    className="w-full rounded-lg bg-panel px-4 py-2 text-sm text-normal outline-none placeholder:text-muted"
+                  />
+
+                  {previewPages.length > 1 && (
+                    <SecondaryButton
+                      onClick={() =>
+                        setPreviewPages((currentPages) =>
+                          currentPages.filter((_, i) => i !== index),
+                        )
+                      }
+                    >
+                      <MdRemove className="text-sm text-panel shrink-0" />
+                    </SecondaryButton>
+                  )}
+                </div>
+              ))}
+
+              <div className="ml-auto w-fit">
+                <SecondaryButton
+                  onClick={() =>
+                    setPreviewPages((currentPages) => [...currentPages, ""])
+                  }
+                >
+                  <MdAdd className="text-sm text-panel shrink-0" />
+                  <p className="text-xs text-panel font-bold">Add More</p>
+                </SecondaryButton>
+              </div>
+            </div>
           </div>
 
           <div className="flex flex-col gap-2 w-full">
-            <label htmlFor="edit-thesis-keywords" className="text-sm font-medium text-panel">
+            <label
+              htmlFor="edit-thesis-keywords"
+              className="text-sm font-medium text-panel"
+            >
               Keywords
             </label>
             <input
