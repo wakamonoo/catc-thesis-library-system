@@ -64,13 +64,55 @@ export async function POST(request) {
       );
     }
 
-    const requestedPreviewPages = previewPagesInput
-      ? previewPagesInput
-          .split(",")
-          .map((page) => Number(page.trim()))
-          .filter((page) => Number.isInteger(page) && page > 0)
-      : [1, 2];
+// Default preview pages if no input is provided
+let requestedPreviewPages = [1, 2];
 
+if (previewPagesInput !== null && previewPagesInput !== "") {
+  // Make sure the input is a string
+  if (typeof previewPagesInput !== "string") {
+    return Response.json(
+      {
+        success: false,
+        message: "Invalid preview page input.",
+      },
+      { status: 400 }
+    );
+  }
+
+      // Split the input into individual page numbers
+      const previewPageValues = previewPagesInput
+        .split(",")
+        .map((page) => page.trim());
+
+      // Check for empty or non-numeric values
+      const hasInvalidInput = previewPageValues.some(
+        (page) => !/^\d+$/.test(page)
+      );
+
+      if (hasInvalidInput) {
+        return Response.json(
+          {
+            success: false,
+            message: "Preview pages must contain valid positive numbers.",
+          },
+          { status: 400 }
+        );
+      }
+
+      requestedPreviewPages = previewPageValues.map(Number);
+
+      // Reject zero and negative page numbers
+      if (requestedPreviewPages.some((page) => page < 1)) {
+        return Response.json(
+          {
+            success: false,
+            message: "Page number 0 is invalid. PDF pages must start at 1.",
+          },
+          { status: 400 }
+        );
+      }
+    }
+    
     const buffer = Buffer.from(await file.arrayBuffer());
 
     if (buffer.subarray(0, 5).toString() !== "%PDF-") {
