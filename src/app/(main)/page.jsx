@@ -8,11 +8,11 @@ import { LoaderContext } from "@/context/loaderContext";
 import { useContext, useEffect } from "react";
 
 export default function Page() {
-  const { setIsLoading } = useContext(LoaderContext);
+  const { setIsNavLoading } = useContext(LoaderContext);
 
   useEffect(() => {
-    setIsLoading(false);
-  }, [setIsLoading]);
+    setIsNavLoading(false);
+  }, [setIsNavLoading]);
 
   return (
     <>

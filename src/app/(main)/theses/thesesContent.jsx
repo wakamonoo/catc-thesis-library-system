@@ -10,22 +10,26 @@ import { useContext, useEffect, useState } from "react";
 import { MdFindInPage, MdChevronLeft, MdChevronRight } from "react-icons/md";
 import { EducationLevelContext } from "@/context/educationLevelContext";
 import { BiSearch } from "react-icons/bi";
+import { LoaderContext } from "@/context/loaderContext";
 
 const ITEMS_PER_PAGE = 10;
 
 export default function ThesesContent() {
   const { theses, thesesLoad } = useContext(ThesisContext);
+  const { setIsNavLoading } = useContext(LoaderContext);
   const { searchQuery, setSearchQuery, handleSearch } =
     useContext(SearchContext);
   const { programs } = useContext(ProgramContext);
   const { educationLevels } = useContext(EducationLevelContext);
   const router = useRouter();
   const searchParams = useSearchParams();
-
   const selectedProgram = searchParams.get("program") || "";
   const selectedEducationLevel = searchParams.get("educationLevel") || "";
-
   const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setIsNavLoading(false);
+  }, []);
 
   const filteredTheses = theses.filter((thesis) => {
     const matchesProgram =

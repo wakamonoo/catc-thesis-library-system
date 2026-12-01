@@ -1,11 +1,14 @@
 "use client";
+import { LoaderContext } from "@/context/loaderContext";
 import { ProgramContext } from "@/context/programContext";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useContext, useState } from "react";
 
 export default function Programs() {
   const { programs } = useContext(ProgramContext);
   const router = useRouter();
+  const { setIsNavLoading } = useContext(LoaderContext);
   const [selectedAcademicLevel, setSelectedAcademicLevel] = useState("College");
 
   const filteredPrograms =
@@ -47,15 +50,11 @@ export default function Programs() {
           const Icon = program.icon;
 
           return (
-            <button
+            <Link
               key={program.id}
-              type="button"
-              onClick={() =>
-                router.push(
-                  `/theses?program=${encodeURIComponent(program.title)}`,
-                )
-              }
-              className={`cursor-pointer flex flex-col items-center gap-2 p-4 rounded-lg ${program.academicLevel === "College" ? "bg-accent hover:bg-(--color-yellow) active:bg-(--color-yellow)" : "bg-yellow hover:bg-(--color-accent) active:bg-(--color-accent)"} shadow-xs group transition-all duration-200 hover:shadow-2xl active:shadow-2xl`}
+              href={`/theses?program=${encodeURIComponent(program.title)}`}
+              onClick={() => setIsNavLoading(true)}
+              className={`flex flex-col items-center gap-2 p-4 rounded-lg ${program.academicLevel === "College" ? "bg-accent hover:bg-(--color-yellow) active:bg-(--color-yellow)" : "bg-yellow hover:bg-(--color-accent) active:bg-(--color-accent)"} shadow-xs group transition-all duration-200 hover:shadow-2xl active:shadow-2xl`}
             >
               <Icon
                 className={`text-4xl transition-all duration-200 shrink-0 ${program.academicLevel === "College" ? "text-yellow group-hover:text-(--color-accent) group-active:text-(--color-accent)" : "text-accent group-hover:text-(--color-yellow) group-active:text-(--color-yellow)"}`}
@@ -63,7 +62,7 @@ export default function Programs() {
               <p className="text-sm text-panel text-center font-semibold line-clamp-2">
                 {program.title}
               </p>
-            </button>
+            </Link>
           );
         })}
       </div>

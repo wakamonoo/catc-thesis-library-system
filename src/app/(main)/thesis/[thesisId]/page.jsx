@@ -1,8 +1,9 @@
 "use client";
 import ThesisReader from "@/components/layout/thesis/thesisReader";
 import { PageLoader } from "@/components/loaders/pageLoader";
+import { LoaderContext } from "@/context/loaderContext";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { BiUpload } from "react-icons/bi";
 import { BsPeople, BsPeopleFill } from "react-icons/bs";
 import { FaSchool } from "react-icons/fa";
@@ -14,9 +15,14 @@ import {
 } from "react-icons/md";
 
 export default function Page() {
+  const { setIsNavLoading } = useContext(LoaderContext);
   const { thesisId } = useParams();
   const [thesis, setThesis] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setIsNavLoading(false);
+  }, []);
 
   useEffect(() => {
     async function fetchThesis() {

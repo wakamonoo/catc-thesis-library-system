@@ -6,9 +6,11 @@ import { BsArrowRight } from "react-icons/bs";
 import ThesisCard from "../thesis/thesisCard";
 import { MdFindInPage } from "react-icons/md";
 import { FileLoader } from "@/components/loaders/fileLoader";
+import { LoaderContext } from "@/context/loaderContext";
 
 export default function Featured() {
   const { featuredTheses, thesesLoad } = useContext(ThesisContext);
+  const { setIsNavLoading } = useContext(LoaderContext);
 
   return (
     <div id="featured" className="p-4 sm:p-8 md:p-16 lg:px-32 xl:px-64">
@@ -24,6 +26,7 @@ export default function Featured() {
         </div>
         <Link
           href="/theses"
+          onClick={() => setIsNavLoading(true)}
           className="cursor-pointer flex items-center gap-2 group"
         >
           <p className="text-sm text-muted group-hover:text-(--color-accent) group-active:text-(--color-accent) whitespace-nowrap">

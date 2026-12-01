@@ -1,12 +1,12 @@
 "use client";
 import { createContext, useCallback, useRef, useState } from "react";
-import { PageLoader } from "@/components/loaders/pageLoader";
 import ActionLoader from "@/components/loaders/actionLoader";
+import NavLoader from "@/components/loaders/navLoader";
 
 export const LoaderContext = createContext();
 
 export const LoaderProvider = ({ children }) => {
-  const [isLoading, setIsLoading] = useState(false);
+  const [isNavLoading, setIsNavLoading] = useState(false);
   const [isActionLoading, setIsActionLoading] = useState(false);
   const [actionLoadingText, setActionLoadingText] = useState(
     "Processing Request...",
@@ -34,7 +34,8 @@ export const LoaderProvider = ({ children }) => {
   return (
     <LoaderContext.Provider
       value={{
-        setIsLoading,
+        isNavLoading,
+        setIsNavLoading,
         isActionLoading,
         setIsActionLoading,
         actionLoadingText,
@@ -44,7 +45,7 @@ export const LoaderProvider = ({ children }) => {
       }}
     >
       {children}
-      {isLoading && <PageLoader />}
+      <NavLoader />
       {isActionLoading && <ActionLoader />}
     </LoaderContext.Provider>
   );

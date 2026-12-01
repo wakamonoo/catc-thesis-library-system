@@ -23,7 +23,7 @@ export default function SearchResults() {
     useContext(SearchContext);
   const [theses, setTheses] = useState([]);
   const [total, setTotal] = useState(0);
-  const [isLoading, setIsLoading] = useState(Boolean(query));
+  const [isNavLoading, setIsNavLoading] = useState(Boolean(query));
   const [error, setError] = useState("");
   const hasFilters = Boolean(program || educationLevel);
   const resultCount = query.trim() ? total : 0;
@@ -44,7 +44,7 @@ export default function SearchResults() {
     if (educationLevel) params.set("educationLevel", educationLevel);
 
     const fetchResults = async () => {
-      setIsLoading(true);
+      setIsNavLoading(true);
       setError("");
 
       try {
@@ -67,7 +67,7 @@ export default function SearchResults() {
           setError("Theses could not be loaded. Please try again.");
         }
       } finally {
-        if (!controller.signal.aborted) setIsLoading(false);
+        if (!controller.signal.aborted) setIsNavLoading(false);
       }
     };
 
@@ -136,7 +136,7 @@ export default function SearchResults() {
 
       <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p className="text-sm text-muted whitespace-nowrap">
-          {query.trim() && isLoading
+          {query.trim() && isNavLoading
             ? "Searching…"
             : `${resultCount} ${resultCount === 1 ? "thesis" : "theses"} found`}
         </p>
@@ -191,7 +191,7 @@ export default function SearchResults() {
         </div>
       </div>
 
-      {query.trim() && isLoading ? (
+      {query.trim() && isNavLoading ? (
         <div className="flex flex-col items-center justify-center py-24">
           <FileLoader />
         </div>

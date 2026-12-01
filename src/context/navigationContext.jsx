@@ -7,7 +7,7 @@ export const NavigationContext = createContext();
 
 export const NavigationProvider = ({ children }) => {
   const [active, setActive] = useState("hero");
-  const { setIsLoading } = useContext(LoaderContext);
+  const { setIsNavLoading } = useContext(LoaderContext);
   const router = useRouter();
   const pathname = usePathname();
   const [activeAdminPage, setActiveAdminPage] = useState("dashboard");
@@ -33,7 +33,7 @@ export const NavigationProvider = ({ children }) => {
         .getElementById("featured")
         ?.scrollIntoView({ behavior: "smooth", block: "start" }); 
     } else {
-      setIsLoading(true);
+      setIsNavLoading(true);
       router.push("/#featured");
     }
 
@@ -46,7 +46,7 @@ export const NavigationProvider = ({ children }) => {
         .getElementById("programs")
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
     } else {
-      setIsLoading(true);
+      setIsNavLoading(true);
       router.push("/#programs");
     }
 
@@ -59,7 +59,7 @@ export const NavigationProvider = ({ children }) => {
         .getElementById("about")
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
     } else {
-      setIsLoading(true);
+      setIsNavLoading(true);
       router.push("/#about");
     }
 

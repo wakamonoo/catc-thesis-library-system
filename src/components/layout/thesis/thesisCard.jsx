@@ -1,13 +1,19 @@
+"use client";
+import { LoaderContext } from "@/context/loaderContext";
 import Image from "next/image";
 import Link from "next/link";
+import { useContext } from "react";
 import { BiBook } from "react-icons/bi";
 import { BsPerson } from "react-icons/bs";
 
 export default function ThesisCard({ thesis }) {
+  const { setIsNavLoading } = useContext(LoaderContext);
+
   return (
     <Link
       key={thesis.thesisId}
       href={`/thesis/${thesis.thesisId}`}
+      onClick={() => setIsNavLoading(true)}
       className={`"cursor-pointer flex flex-col bg-panel shadow-xs rounded-lg border-b-8 ${thesis.educationLevel === "College" ? "border-accent" : "border-yellow"} overflow-hidden transtition-all duration-200 group hover:-translate-y-1 active:-translate-y-1 hover:shadow-2xl active:shadow-2xl`}
     >
       <div className="relative w-full h-44">
